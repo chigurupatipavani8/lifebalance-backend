@@ -1,0 +1,34 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/lifebalance
+    username: root
+    password: root
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+ai:
+  provider: openai
+  openai:
+    api-key: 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
+    model: gpt-4o
+
+# Root level
+  logging:
+    level:
+      root: INFO
+      com:
+        lifebalance: DEBUG
+      org:
+        springframework: INFO
+
+    file:
+      path: logs
+      name: lifebalance.log

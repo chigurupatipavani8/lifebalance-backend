@@ -1,0 +1,90 @@
+<configuration>
+
+    <!-- ===================== -->
+    <!-- 🔧 Properties -->
+    <!-- ===================== -->
+    <property name="LOG_PATH" value="logs"/>
+    <property name="APP_NAME" value="my-application"/>
+
+    <!-- ===================== -->
+    <!-- 🖥️ Console Appender -->
+    <!-- ===================== -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ===================== -->
+    <!-- 📄 Main File Appender -->
+    <!-- ===================== -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+
+        <!-- Custom log file name -->
+        <file>${LOG_PATH}/${APP_NAME}.log</file>
+
+        <!-- 🔁 Log Rotation (Time + Size) -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- daily + index -->
+            <fileNamePattern>${LOG_PATH}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+
+            <!-- max file size -->
+            <maxFileSize>10MB</maxFileSize>
+
+            <!-- keep logs for 7 days -->
+            <maxHistory>7</maxHistory>
+
+            <!-- total size cap -->
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+
+    </appender>
+
+    <!-- ===================== -->
+    <!-- ❗ Error File Appender -->
+    <!-- ===================== -->
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+
+        <file>${LOG_PATH}/${APP_NAME}-error.log</file>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>5MB</maxFileSize>
+            <maxHistory>7</maxHistory>
+        </rollingPolicy>
+
+        <!-- Only ERROR logs -->
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+
+    </appender>
+
+    <!-- ===================== -->
+    <!-- 📦 Package Specific Logs -->
+    <!-- ===================== -->
+    <logger name="com.yourapp" level="DEBUG"/>
+
+    <!-- Reduce Spring logs noise -->
+    <logger name="org.springframework" level="INFO"/>
+
+    <!-- ===================== -->
+    <!-- 🌍 Root Logger -->
+    <!-- ===================== -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+        <appender-ref ref="ERROR_FILE"/>
+    </root>
+
+</configuration>
