@@ -1,0 +1,92 @@
+private HabitSnapshot buildHabitSnapshot(List<Habit> habits, List<HabitLog> weekLogs, LocalDate today) {
+        // Calculate weekly completion rate
+        int totalPossible = habits.size() * 7; // 7 days in the week
+        int completedCount = weekLogs.size();
+        double weeklyCompletionRate = totalPossible > 0 ? (double) completedCount / totalPossible : 0.0;
+
+        // Calculate current streak average
+        double currentStreakAvg = habits.stream()
+                .mapToInt(habit -> habit.getCurrentStreak() != null ? habit.getCurrentStreak() : 0)
+                .average()
+                .orElse(0.0);
+
+        // Find top missed habits (habits with no logs in the past week)
+        Set<Long> loggedHabitIds = weekLogs.stream()
+                .map(HabitLog::getHabitId)
+                .collect(Collectors.toSet());
+        
+        List<String> topMissedHabits = habits.stream()
+                .filter(habit -> !loggedHabitIds.contains(habit.getId()))
+                .map(Habit::getName)
+                .limit(5)
+                .collect(Collectors.toList());
+
+        // Count habits completed today
+        int completedTodayCount = (int) weekLogs.stream()
+                .filter(log -> log.getCompletedAt().toLocalDate().equals(today))
+                .count();
+
+        return new HabitSnapshot(
+                weeklyCompletionRate,
+                (int) currentStreakAvg,
+                topMissedHabits,
+                habits.size(),
+                completedTodayCount
+        );
+    }
+
+    private MoodSnapshot buildMoodSnapshot(List<MoodLog> moodLogs) {
+        if (moodLogs.isEmpty()) {
+            return new MoodSnapshot(0.0, 0.0, 0.0, 0);
+        }
+
+        double avgSleepHours = moodLogs.stream()
+                .mapToDouble(log -> log.getSleepHours() != null ? log.getSleepHours() : 0.0)
+                .average()
+                .orElse(0.0);
+
+        double avgStressLevel = moodLogs.stream()
+                .mapToDouble(log -> log.getStressLevel() != null ? log.getStressLevel() : 0.0)
+                .average()
+                .orElse(0.0);
+
+        double avgEnergyLevel = moodLogs.stream()
+                .mapToDouble(log -> log.getEnergyLevel() != null ? log.getEnergyLevel() : 0.0)
+                .average()
+                .orElse(0.0);
+
+        return new MoodSnapshot(avgSleepHours, avgStressLevel, avgEnergyLevel, moodLogs.size());
+    }
+
+    private int calculateBurnoutScore(int overdueTaskCount, int highPriorityPendingCount,
+                                    double weeklyHabitCompletionRate, double avgSleepHours,
+                                    double avgStressLevel) {
+        int burnoutScore = 0;
+
+        // Task-related factors (40% weight)
+        if (overdueTaskCount > 5) burnoutScore += 20;
+        else if (overdueTaskCount > 2) burnoutScore += 10;
+        else if (overdueTaskCount > 0) burnoutScore += 5;
+
+        if (highPriorityPendingCount > 3) burnoutScore += 20;
+        else if (highPriorityPendingCount > 1) burnoutScore += 10;
+        else if (highPriorityPendingCount > 0) burnoutScore += 5;
+
+        // Habit completion factor (20% weight)
+        if (weeklyHabitCompletionRate < 0.3) burnoutScore += 20;
+        else if (weeklyHabitCompletionRate < 0.5) burnoutScore += 10;
+        else if (weeklyHabitCompletionRate < 0.7) burnoutScore += 5;
+
+        // Sleep factor (20% weight)
+        if (avgSleepHours < 5) burnoutScore += 20;
+        else if (avgSleepHours < 6) burnoutScore += 10;
+        else if (avgSleepHours < 7) burnoutScore += 5;
+
+        // Stress factor (20% weight)
+        if (avgStressLevel > 8) burnoutScore += 20;
+        else if (avgStressLevel > 6) burnoutScore += 10;
+        else if (avgStressLevel > 4) burnoutScore += 5;
+
+        return Math.min(burnoutScore, 100); // Cap at 100
+    }
+}

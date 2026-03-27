@@ -6,12 +6,14 @@ import com.lifebalance.task.enums.TaskStatus;
 import com.lifebalance.task.service.TaskService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Slf4j
 @RestController
 @RequestMapping("/tasks")
 @RequiredArgsConstructor
@@ -23,11 +25,12 @@ public class TaskController {
     @ResponseStatus(HttpStatus.CREATED)
     public TaskResponse createTask(@AuthenticationPrincipal UserPrincipal user,
                                    @Valid @RequestBody TaskRequest req) {
-        return taskService.createTask(user.getId(), req);
+        log.info("Creating task for user: {} with title: {}", user.getId(), req.title()); return taskService.createTask(user.getId(), req);
     }
 
     @GetMapping
     public List<TaskResponse> getAllTasks(@AuthenticationPrincipal UserPrincipal user) {
+        log.debug("Getting all tasks for user: {}", user.getId());
         return taskService.getAllTasks(user.getId());
     }
 
@@ -55,7 +58,7 @@ public class TaskController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTask(@AuthenticationPrincipal UserPrincipal user,
                            @PathVariable Long id) {
-        taskService.deleteTask(user.getId(), id);
+        log.info("Deleting task ID: {} for user: {}", id, user.getId()); taskService.deleteTask(user.getId(), id);
     }
 
     @GetMapping("/status/{status}")

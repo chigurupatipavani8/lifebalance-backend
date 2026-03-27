@@ -5,6 +5,7 @@ import com.lifebalance.habit.service.HabitService;
 import com.lifebalance.security.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +16,7 @@ import java.util.List;
 
 import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 
+@Slf4j
 @RestController
 @RequestMapping("/habits")
 @RequiredArgsConstructor

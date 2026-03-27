@@ -9,10 +9,12 @@ import com.lifebalance.user.entity.User;
 import com.lifebalance.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MoodServiceImpl implements MoodService {
@@ -23,12 +25,14 @@ public class MoodServiceImpl implements MoodService {
 
     @Override
     public TodayMoodDTO getTodayMood(Long userId) {
+        log.info("Fetching today's mood for userId={}", userId);
 
         MoodLog moodLog = moodLogRepository
                 .findByUserIdAndMoodDate(userId, LocalDate.now())
                 .orElse(null);
 
         if (moodLog == null) {
+            log.warn("No mood log found for userId={} on date={}", userId, LocalDate.now());
             return null;
         }
 
@@ -42,18 +46,34 @@ public class MoodServiceImpl implements MoodService {
         dto.setEnergyLevel(moodLog.getEnergyLevel());
         dto.setStressLevel(moodLog.getStressLevel());
 
+        log.debug("Returning mood for userId={}: mood={}, energy={}, stress={}",
+                userId, moodLog.getMoodName(), moodLog.getEnergyLevel(), moodLog.getStressLevel());
+
         return dto;
     }
 
     @Override
     @Transactional
     public TodayMoodDTO setTodayMood(TodayMoodDTO moodDTO, String email) {
+        log.info("Setting today's mood for email={}", email);
+
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        MoodLog moodLog = (moodDTO.getId() != null)
+                .orElseThrow(() -> {
+                    log.error("User not found for email={}", email);
+                    return new RuntimeException("User not found");
+                });
+
+        boolean isUpdate = moodDTO.getId() != null;
+        log.debug("Mood log id={} provided, treating as {}", moodDTO.getId(), isUpdate ? "update" : "new entry");
+
+        MoodLog moodLog = isUpdate
                 ? moodLogRepository
                 .findByIdAndMoodDate(moodDTO.getId(), LocalDate.now())
-                .orElse(new MoodLog())          // id given but not found → treat as new
+                .orElseGet(() -> {
+                    log.warn("MoodLog not found for id={} on date={}, creating new entry",
+                            moodDTO.getId(), LocalDate.now());
+                    return new MoodLog();
+                })
                 : new MoodLog();
 
         MoodItemDTO moodItem = moodDTO.getMoods();
@@ -67,21 +87,29 @@ public class MoodServiceImpl implements MoodService {
         moodLog.setWorkHours(moodDTO.getWorkHours());
         moodLog.setSleepHours(moodDTO.getSleepHours());
 
-        MoodLog moodLog1 = moodLogRepository.save(moodLog);
-        moodDTO.setId(moodLog1.getId());
+        MoodLog savedMoodLog = moodLogRepository.save(moodLog);
+        moodDTO.setId(savedMoodLog.getId());
+
+        log.info("Mood log saved successfully with id={} for email={}", savedMoodLog.getId(), email);
+
         return moodDTO;
     }
 
     public TodayMoodDTO getTodayMoodByEmail(String email) {
+        log.info("Fetching today's mood for email={}", email);
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> {
+                    log.error("User not found for email={}", email);
+                    return new RuntimeException("User not found");
+                });
 
         MoodLog moodLog = moodLogRepository
                 .findFirstByUserIdAndMoodDateOrderByCreatedAtDesc(user.getId(), LocalDate.now())
                 .orElse(null);
 
         if (moodLog == null) {
+            log.warn("No mood log found for userId={} on date={}", user.getId(), LocalDate.now());
             return null;
         }
 
@@ -92,6 +120,9 @@ public class MoodServiceImpl implements MoodService {
         dto.setStressLevel(moodLog.getStressLevel());
         dto.setSleepHours(moodLog.getSleepHours());
         dto.setWorkHours(moodLog.getWorkHours());
+
+        log.debug("Returning mood for email={}: id={}, energy={}, stress={}",
+                email, moodLog.getId(), moodLog.getEnergyLevel(), moodLog.getStressLevel());
 
         return dto;
     }

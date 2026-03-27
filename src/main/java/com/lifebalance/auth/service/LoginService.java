@@ -8,9 +8,11 @@ import com.lifebalance.security.JwtUtil;
 import com.lifebalance.user.entity.User;
 import com.lifebalance.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 
@@ -21,6 +23,7 @@ public class LoginService {
     private final JwtUtil jwtUtil;
 
     public LoginResponse login(LoginRequest request) {
+//        log.info("Processing login request for email: {}", request.email());        log.debug("Login request received"); {
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Invalid email"));
